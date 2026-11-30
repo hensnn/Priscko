@@ -33,7 +33,7 @@ function empty_db() {
         // mults = násobky zavření, upravitelné v Nastavení
         'settings'    => ['pointValue' => 0.1, 'currency' => 'Kč', 'mults' => default_mults()],
         // hody mincí – samostatná evidence, na žebříček ani dluhy nesahá:
-        // {id, key, ts, title, sides:{panna:{label,players[]}, orel:{label,players[]}},
+        // {id, key, ts, title, auto, sides:{panna:{label,players[]}, orel:{label,players[]}},
         //  invited[], confirmed[], result:{side,ts,by}|null}
         // key = tajný kód pozvánky; ven se posílá jen tomu, kdo zná heslo
         'flips'       => [],
@@ -117,6 +117,15 @@ function out($db, $hasPw, $withKeys = false) {
 function flip_idx($db, $id) {
     foreach ($db['flips'] as $i => $f) if ($f['id'] === $id) return $i;
     return null;
+}
+// Losuje server; zámek souboru zaručí, že se hodí jen jednou.
+function flip_all_here($f) { return $f['invited'] && !array_diff($f['invited'], (array)$f['confirmed']); }
+function flip_result($by) { return ['side' => random_int(0, 1) ? 'panna' : 'orel', 'ts' => time(), 'by' => $by]; }
+// Hod s auto=true se hodí sám, jakmile přítomnost potvrdí všichni přizvaní.
+// Hod s auto=false čeká, až někdo ťukne na Hodit (akce flip_toss).
+function flip_auto_toss($f, $by) {
+    if (!empty($f['auto']) && empty($f['result']) && flip_all_here($f)) $f['result'] = flip_result($by);
+    return $f;
 }
 function deny() {
     sleep(1);   // zpomalení hádání hesla
@@ -431,6 +440,7 @@ switch ($in['action']) {
             'key'       => bin2hex(random_bytes(8)),
             'ts'        => time(),
             'title'     => $title,
+            'auto'      => !empty($in['auto']),   // true = hodí se samo po potvrzení všech, false = ručně
             'sides'     => [
                 'panna' => ['label' => clean_str($in['labelPanna'] ?? '', 40), 'players' => $sp],
                 'orel'  => ['label' => clean_str($in['labelOrel'] ?? '', 40), 'players' => $so],
@@ -457,6 +467,7 @@ switch ($in['action']) {
             $f['sides']['panna']['players'] = $drop($f['sides']['panna']['players']);
             $f['sides']['orel']['players'] = $drop($f['sides']['orel']['players']);
             if (!$f['invited']) fail(400, 'Aspoň jeden přizvaný musí zůstat');
+            $f = flip_auto_toss($f, null);   // zbyli jen potvrzení → hodí se hned
         }
         $db['flips'][$fi] = $f;
         break;
@@ -471,20 +482,17 @@ switch ($in['action']) {
         $conf = array_values(array_filter((array)$db['flips'][$fi]['confirmed'], function ($x) use ($p) { return $x !== $p; }));
         if ($in['action'] === 'flip_confirm') $conf[] = $p;
         $db['flips'][$fi]['confirmed'] = $conf;
+        // auto: potvrdil poslední → mince se hodí sama (by = kdo potvrdil jako poslední)
+        if ($in['action'] === 'flip_confirm') $db['flips'][$fi] = flip_auto_toss($db['flips'][$fi], $p);
         break;
 
-    case 'flip_toss':
-        // Losuje server. Zámek souboru zaručí, že platí jen první hod.
+    case 'flip_toss':   // ruční hod – kdokoliv, jakmile potvrdili všichni; platí první
         $fi = flip_idx($db, (string)($in['id'] ?? ''));
         if ($fi === null) fail(400, 'Hod nenalezen');
         if (!empty($db['flips'][$fi]['result'])) fail(400, 'Už je hozeno – výsledek platí');
-        if (array_diff($db['flips'][$fi]['invited'], (array)$db['flips'][$fi]['confirmed'])) fail(400, 'Ještě nepotvrdili všichni přizvaní');
+        if (!flip_all_here($db['flips'][$fi])) fail(400, 'Ještě nepotvrdili všichni přizvaní');
         $by = (string)($in['by'] ?? '');
-        $db['flips'][$fi]['result'] = [
-            'side' => random_int(0, 1) ? 'panna' : 'orel',
-            'ts'   => time(),
-            'by'   => $hasPlayer($by) ? $by : null,
-        ];
+        $db['flips'][$fi]['result'] = flip_result($hasPlayer($by) ? $by : null);
         break;
 
     case 'flip_delete':

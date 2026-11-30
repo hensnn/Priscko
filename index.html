@@ -465,6 +465,7 @@ details[open] > .impsum::after{content:"▲"}
 .fcount.all{color:#15803d}
 .seat.wait .tok{filter:grayscale(1);opacity:.5}
 .seat.me .tok{outline:4px dashed var(--ink);outline-offset:2px}
+.fwait{margin-top:14px;padding:12px;border:3px dashed var(--ink);border-radius:14px;background:#fff3c4;font-weight:900;text-align:center}
 .fnote{font-size:13px;font-weight:800;opacity:.7;margin-top:8px}
 .factions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .fsplit{display:flex;align-items:center;gap:8px;margin-top:8px}
@@ -637,7 +638,9 @@ details[open] > .impsum::after{content:"▲"}
         <input class="txt" id="flip-lp" maxlength="40" placeholder="👑 Panna = …" aria-label="Co znamená Panna">
         <input class="txt" id="flip-lo" maxlength="40" placeholder="🦅 Orel = …" aria-label="Co znamená Orel">
       </div>
-      <label class="lbl"><span class="step">3</span>Koho přizvat</label>
+      <label class="lbl"><span class="step">3</span>Kdy se hodí</label>
+      <div class="chips" id="flip-mode"></div>
+      <label class="lbl"><span class="step">4</span>Koho přizvat</label>
       <div class="chips" id="flip-inv"></div>
       <div id="flip-split"></div>
       <button class="big green" id="flip-create">🪙 ZALOŽIT HOD</button>
@@ -651,7 +654,7 @@ details[open] > .impsum::after{content:"▲"}
 
     <div class="panel">
       <h2>🙋 Kdo jsem</h2>
-      <p class="sub">Vyber se jednou – tenhle telefon si to zapamatuje. Přítomnost pak potvrzuješ za sebe a v historii je vidět, kdo hodil.</p>
+      <p class="sub">Vyber se jednou – tenhle telefon si to zapamatuje. Přítomnost pak potvrzuješ za sebe.</p>
       <div class="chips" id="flip-me"></div>
     </div>
   </section>
@@ -859,7 +862,7 @@ const LS_FSEEN = 'prsicko_mince_videno';     // hody, jejichž výsledek už tu 
 let me = ls.get(LS_ME) || null;
 let flipKeys = safeJSON(ls.get(LS_FKEYS)) || {};
 let flipSeen = safeJSON(ls.get(LS_FSEEN));   // null = první spuštění na tomhle zařízení
-let flipDraft = {invited:[], side:{}};       // rozepsaný nový hod
+let flipDraft = {invited:[], side:{}, auto:true};   // rozepsaný nový hod (auto = hodí se samo po potvrzení všech)
 let flipInvEdit = null, openFlipId = null, curView = 'den';
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -976,6 +979,10 @@ function applyLocal(o){
   }
   // hod mincí: potvrdit přítomnost a hodit smí i host s kódem z pozvánky
   const pwOk = !!db.localAuth && h(o.password)===db.localAuth;
+  const allHere = f => f.invited.length && f.invited.every(id=>(f.confirmed||[]).includes(id));
+  const flipResult = by => ({side: crypto.getRandomValues(new Uint8Array(1))[0] & 1 ? 'panna' : 'orel', ts:now, by});
+  // hod s auto=true se hodí sám, jakmile potvrdí všichni přizvaní; auto=false čeká na tlačítko Hodit
+  const autoToss = (f, by) => { if(f.auto && !f.result && allHere(f)) f.result = flipResult(by); };
   if(!pwOk && ['flip_confirm','flip_unconfirm','flip_toss'].includes(o.action)){
     const f = db.flips.find(x=>x.id===o.id);
     if(!f || !o.key || f.key!==o.key) return 'Pozvánka neplatí – otevři odkaz z pozvánky, nebo odemkni úpravy heslem';
@@ -995,7 +1002,7 @@ function applyLocal(o){
       const inv = [...new Set([...ids(o.invited), ...sp, ...so])];
       if(!inv.length) return 'Přizvi aspoň jednoho hráče';
       const key = Array.from(crypto.getRandomValues(new Uint8Array(8)), b=>b.toString(16).padStart(2,'0')).join('');
-      db.flips.push({id:uid(), key, ts:now, title,
+      db.flips.push({id:uid(), key, ts:now, title, auto:!!o.auto,
         sides:{panna:{label:clean(o.labelPanna,40), players:sp}, orel:{label:clean(o.labelOrel,40), players:so}},
         invited:inv, confirmed:[], result:null});
       break;
@@ -1010,6 +1017,7 @@ function applyLocal(o){
         const drop = l => (l||[]).filter(x=>x!==o.player);
         f.invited = drop(f.invited); f.confirmed = drop(f.confirmed);
         f.sides.panna.players = drop(f.sides.panna.players); f.sides.orel.players = drop(f.sides.orel.players);
+        autoToss(f, null);   // zbyli jen potvrzení → hodí se hned
       }
       break;
     }
@@ -1018,14 +1026,14 @@ function applyLocal(o){
       if(f.result) return 'Už je hozeno';
       if(!f.invited.includes(o.player)) return 'Tenhle hráč není přizvaný';
       f.confirmed = (f.confirmed||[]).filter(x=>x!==o.player);
-      if(o.action==='flip_confirm') f.confirmed.push(o.player);
+      if(o.action==='flip_confirm'){ f.confirmed.push(o.player); autoToss(f, o.player); }   // auto: potvrdil poslední → hodí se samo
       break;
     }
-    case 'flip_toss': {
+    case 'flip_toss': {   // ruční hod – kdokoliv, jakmile potvrdili všichni; platí první
       const f = db.flips.find(x=>x.id===o.id); if(!f) return 'Hod nenalezen';
       if(f.result) return 'Už je hozeno – výsledek platí';
-      if(f.invited.some(id=>!(f.confirmed||[]).includes(id))) return 'Ještě nepotvrdili všichni přizvaní';
-      f.result = {side: crypto.getRandomValues(new Uint8Array(1))[0] & 1 ? 'panna' : 'orel', ts:now, by: has(o.by) ? o.by : null};
+      if(!allHere(f)) return 'Ještě nepotvrdili všichni přizvaní';
+      f.result = flipResult(has(o.by) ? o.by : null);
       break;
     }
     case 'flip_delete': db.flips = db.flips.filter(f=>f.id!==o.id); break;
@@ -1353,14 +1361,15 @@ function flipOpenHtml(f){
   const cand = db.players.filter(p=>!p.hidden || f.invited.includes(p.id));
   return `<div class="panel"><div class="tape"></div>
     <h2>🪙 ${esc(f.title)}</h2>
-    <p class="sub">Založeno ${fmtDay(f.ts)} · losuje server, platí první hod.</p>
+    <p class="sub">Založeno ${fmtDay(f.ts)} · ${f.auto ? 'mince se hodí sama, až potvrdí všichni' : 'až potvrdí všichni, může kdokoliv hodit'}. Losuje server.</p>
     ${flipSidesHtml(f)}
     <div class="fcount${all?' all':''}">${all?'✅ Všichni jsou tady':'🙋 Přítomnost potvrzena'} ${c}/${n}${can?' · ťuknutím na žeton potvrdíš':''}</div>
     <div class="seats">${seats}</div>
     ${can && meWaits ? `<button class="btn ok wide" data-fconf="${f.id}|${me}">✅ Jsem tady (${esc(P(me).name)})</button>` : ''}
-    ${!can ? `<div class="fnote">👀 Jen koukáš. Potvrdit a hodit jde z odkazu v pozvánce, nebo po odemčení úprav.</div>`
+    ${!can ? `<div class="fnote">👀 Jen koukáš. Potvrdit přítomnost jde z odkazu v pozvánce, nebo po odemčení úprav.</div>`
       : (!canEdit() && !me ? `<div class="fnote">🙋 Nejdřív dole vyber, kdo jsi – pak potvrdíš přítomnost.</div>` : '')}
-    <button class="big" data-ftoss="${f.id}" ${all&&can?'':'disabled'}>${all?'🪙 HODIT MINCÍ':`⏳ ČEKÁ SE NA ${n-c}`}</button>
+    ${f.auto ? `<div class="fwait">⏳ Čeká se na ${n-c} · pak se mince hodí sama</div>`
+      : `<button class="big" data-ftoss="${f.id}" ${all&&can?'':'disabled'}>${all?'🪙 HODIT MINCÍ':`⏳ ČEKÁ SE NA ${n-c}`}</button>`}
     <div class="factions">
       ${can?`<button class="btn small" data-fshare="${f.id}">📨 Sdílet pozvánku</button>`:''}
       <button class="btn small edit-only" data-finv="${f.id}">👥 ${flipInvEdit===f.id?'Hotovo':'Upravit přizvané'}</button>
@@ -1383,7 +1392,7 @@ function flipDoneHtml(f){
       ${flipSidesHtml(f)}
       ${s.label?`<div>Padlo: <b>${esc(s.label)}</b></div>`:''}
       <div class="watchers"><span style="opacity:.6">U toho byli:</span> ${(f.confirmed||[]).map(id=>tok(P(id),'s')).join('')}</div>
-      <div>Hodil: <b>${f.result.by ? esc(P(f.result.by).name) : 'neuvedeno'}</b> · ${fmtDay(f.result.ts)}</div>
+      <div>Hozeno ${fmtDay(f.result.ts)} · ${f.auto ? 'samo po potvrzení všech' : 'ručně'}${f.result.by ? ` · ${f.auto?'poslední potvrdil':'hodil'} <b>${esc(P(f.result.by).name)}</b>` : ''}</div>
       <div class="edit-only" style="display:flex;gap:6px;justify-content:flex-end;margin-top:6px">
         <button class="btn small" data-fagain="${f.id}">🔁 Znovu se stejnými</button>
         <button class="btn small danger" data-fdel="${f.id}">🗑️ Smazat</button>
@@ -1393,12 +1402,14 @@ function flipDoneHtml(f){
 function renderFlipForm(){
   const vp = visiblePlayers();
   flipDraft.invited = flipDraft.invited.filter(id=>vp.some(p=>p.id===id));
+  $('#flip-mode').innerHTML = chip('plain', flipDraft.auto, '⚡ Samo, až potvrdí všichni', 'data-fauto="1"')
+    + chip('plain', !flipDraft.auto, '👆 Ručně – hodí kdokoliv', 'data-fauto="0"');
   $('#flip-inv').innerHTML = !vp.length
     ? `<div class="empty"><span class="em">🪑</span>Zatím žádní hráči. Přidej je v záložce <b>Hráči</b>.</div>`
     : vp.map(p=>nameChip(p, flipDraft.invited.includes(p.id), `data-fnew="${p.id}"`)).join('')
       + (flipDraft.invited.length<vp.length ? chip('plain', false, '✨ Všichni', 'data-fnewall="1"') : '');
   const inv = vp.filter(p=>flipDraft.invited.includes(p.id));
-  $('#flip-split').innerHTML = inv.length<2 ? '' : `<label class="lbl"><span class="step">4</span>Kdo je na které straně (nepovinné)</label>` + inv.map(p=>{
+  $('#flip-split').innerHTML = inv.length<2 ? '' : `<label class="lbl"><span class="step">5</span>Kdo je na které straně (nepovinné)</label>` + inv.map(p=>{
     const s = flipDraft.side[p.id];
     return `<div class="fsplit">${tok(p,'s')}<span class="nm">${esc(p.name)}</span>
       <button type="button" class="btn small${s==='panna'?' on':''}" data-fside="${p.id}|panna">👑 Panna</button>
@@ -1852,8 +1863,10 @@ document.addEventListener('click', async e=>{
     if(!flipDraft.invited.length){ toast('🪑 Přizvi aspoň jednoho hráče.'); return; }
     const on = k => flipDraft.invited.filter(id=>flipDraft.side[id]===k);
     if(await op({action:'flip_create', title, labelPanna:$('#flip-lp').value, labelOrel:$('#flip-lo').value,
-                 invited:flipDraft.invited, sidePanna:on('panna'), sideOrel:on('orel')})){
-      flipDraft = {invited:[], side:{}}; $('#flip-title').value = $('#flip-lp').value = $('#flip-lo').value = '';
+                 auto:flipDraft.auto, invited:flipDraft.invited, sidePanna:on('panna'), sideOrel:on('orel')})){
+      const auto = flipDraft.auto;
+      flipDraft = {invited:[], side:{}, auto};   // režim si formulář pamatuje pro příště
+      $('#flip-title').value = $('#flip-lp').value = $('#flip-lo').value = '';
       $('#flip-new').open = false; renderMince();
       toast('🪙 Hod založen. Pošli pozvánku a ať všichni potvrdí, že jsou u toho.');
       window.scrollTo({top:0,behavior:'smooth'});
@@ -1868,13 +1881,20 @@ document.addEventListener('click', async e=>{
       if(pid!==me){ toast('✋ Potvrdit můžeš jen sám sebe.'); return; }
     }
     const on = (f.confirmed||[]).includes(pid);
-    if(await flipOp({action: on?'flip_unconfirm':'flip_confirm', id, player:pid}) && !on) toast(`✅ ${P(pid).name} je u toho.`);
+    // poslední potvrzení rovnou hází – nejde vzít zpět, proto se zeptat
+    const last = f.auto && !on && f.invited.every(x=>x===pid || (f.confirmed||[]).includes(x));
+    if(last && !confirm(`${P(pid).name} je poslední. Po potvrzení se mince hned hodí. Pokračovat?`)) return;
+    if(await flipOp({action: on?'flip_unconfirm':'flip_confirm', id, player:pid}) && !on && !last) toast(`✅ ${P(pid).name} je u toho.`);
     return;
   }
   if(d.ftoss){ await flipOp({action:'flip_toss', id:d.ftoss, by:me}); return; }
+  if(d.fauto){ flipDraft.auto = d.fauto==='1'; renderFlipForm(); return; }
   if(d.fshare){ shareFlip(d.fshare); return; }
   if(d.finv){ flipInvEdit = flipInvEdit===d.finv ? null : d.finv; renderMince(); return; }
   if(d.finvp){ const [id,pid] = d.finvp.split('|'); const f = db.flips.find(x=>x.id===id); if(!f) return;
+    const rest = f.invited.filter(x=>x!==pid);   // odebráním posledního nepotvrzeného se mince hodí
+    if(f.auto && f.invited.includes(pid) && rest.length && rest.every(x=>(f.confirmed||[]).includes(x))
+       && !confirm(`Po odebrání hráče ${P(pid).name} zbydou jen potvrzení a mince se hned hodí. Pokračovat?`)) return;
     await flipOp({action:'flip_invite', id, player:pid, on:!f.invited.includes(pid)}); return; }
   if(d.fdel){
     const f = db.flips.find(x=>x.id===d.fdel); if(!f) return;
@@ -1886,7 +1906,7 @@ document.addEventListener('click', async e=>{
     const f = db.flips.find(x=>x.id===d.fagain); if(!f) return;
     const vis = visiblePlayers().map(p=>p.id), side = {};
     ['panna','orel'].forEach(k=>((f.sides[k]||{}).players||[]).forEach(id=>side[id]=k));
-    flipDraft = {invited:f.invited.filter(id=>vis.includes(id)), side};
+    flipDraft = {invited:f.invited.filter(id=>vis.includes(id)), side, auto:!!f.auto};
     $('#flip-title').value = f.title; $('#flip-lp').value = f.sides.panna.label||''; $('#flip-lo').value = f.sides.orel.label||'';
     $('#flip-new').open = true; renderFlipForm();
     $('#flip-new').scrollIntoView({behavior:'smooth',block:'start'}); return;
