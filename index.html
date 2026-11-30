@@ -452,6 +452,57 @@ details[open] > .impsum::after{content:"▲"}
 .dayline{display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px;margin:2px 0 2px;flex-wrap:wrap;opacity:.85}
 .dayline .pill{border-color:var(--ink);color:#fff}
 
+/* ---------- HOD MINCÍ ---------- */
+.fsides{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch;margin:10px 0}
+.fside{border:3px solid var(--ink);border-radius:14px;background:#fff;padding:8px;text-align:center;box-shadow:3px 3px 0 var(--ink);min-width:0}
+.fside b{display:block;font-family:var(--display);font-weight:400;font-size:22px;letter-spacing:1px}
+.fside .fl{font-weight:800;font-size:13px;overflow-wrap:anywhere}
+.fside .ft{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.fside.win{background:var(--mustard);transform:rotate(-2deg) scale(1.03)}
+.fside.lost{opacity:.45}
+.fvs{align-self:center;font-family:var(--display);font-size:20px;opacity:.5}
+.fcount{font-weight:900;font-size:13px;margin:10px 0 6px}
+.fcount.all{color:#15803d}
+.seat.wait .tok{filter:grayscale(1);opacity:.5}
+.seat.me .tok{outline:4px dashed var(--ink);outline-offset:2px}
+.fnote{font-size:13px;font-weight:800;opacity:.7;margin-top:8px}
+.factions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.fsplit{display:flex;align-items:center;gap:8px;margin-top:8px}
+.fsplit .nm{flex:1;font-weight:900;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fsplit .btn.on{background:var(--mustard)}
+.fres{font-family:var(--display);font-size:15px;border-radius:8px;padding:1px 8px;letter-spacing:.5px;border:2px solid var(--ink);background:var(--mustard);white-space:nowrap}
+.fres.orel{background:var(--sky)}
+.frow-t{font-weight:900;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.frow-d{font-size:12px;font-weight:800;opacity:.6;white-space:nowrap}
+.coinbox{
+  position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.72);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:22px;padding:20px;text-align:center;cursor:pointer;perspective:900px
+}
+.coin{width:190px;height:190px;position:relative;transform-style:preserve-3d;animation:cointoss 2.4s cubic-bezier(.3,.1,.3,1) forwards}
+.coin.orel{animation-name:cointoss-o}
+.coin .cf{
+  position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 35% 30%,#ffe27a,var(--mustard) 60%,#c98f00);
+  border:6px solid var(--ink);box-shadow:inset 0 0 0 6px rgba(255,255,255,.35);
+  font-family:var(--display);font-size:30px;letter-spacing:2px;line-height:1
+}
+.coin .cf span{font-size:64px}
+.coin .cf.back{transform:rotateY(180deg)}
+@keyframes cointoss{0%{transform:translateY(0) rotateY(0)}45%{transform:translateY(-150px) rotateY(1080deg)}100%{transform:translateY(0) rotateY(2160deg)}}
+@keyframes cointoss-o{0%{transform:translateY(0) rotateY(0)}45%{transform:translateY(-150px) rotateY(1080deg)}100%{transform:translateY(0) rotateY(2340deg)}}
+.coinres{
+  background:var(--paper);border:4px solid var(--ink);border-radius:16px;box-shadow:6px 6px 0 var(--ink);
+  padding:12px 18px;max-width:92vw;font-weight:900;opacity:0;animation:coinshow .3s ease-out 2.4s forwards
+}
+.coinres b{display:block;font-family:var(--display);font-weight:400;font-size:44px;letter-spacing:2px;color:var(--red)}
+.coinres .ft{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+@keyframes coinshow{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){
+  .coin{animation:none!important}.coin.orel{transform:rotateY(180deg)}
+  .coinres{animation:none!important;opacity:1}
+}
+
 /* ---------- DÉŠŤ KARET ---------- */
 .rain{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
 .drop{position:absolute;top:-110px;animation:fall linear forwards}
@@ -571,6 +622,40 @@ details[open] > .impsum::after{content:"▲"}
   </section>
 
 
+  <!-- ===== HOD MINCÍ (samostatná evidence – na žebříček ani dluhy nesahá) ===== -->
+  <section class="view" id="v-mince">
+    <!-- rozehrané hody: přítomnost + tlačítko Hodit -->
+    <div id="flip-open"></div>
+
+    <!-- nový hod -->
+    <details class="panel edit-only" id="flip-new">
+      <summary class="impsum"><h2 style="margin:0">🪙 Nový hod mincí</h2><span class="sub" style="margin:0">o co se hází, strany, kdo je u toho</span></summary>
+      <label class="lbl"><span class="step">1</span>O co se hází</label>
+      <input class="txt" id="flip-title" maxlength="60" placeholder="např. „Kdo jde pro pivo“">
+      <label class="lbl"><span class="step">2</span>Co znamenají strany</label>
+      <div style="display:flex;gap:8px">
+        <input class="txt" id="flip-lp" maxlength="40" placeholder="👑 Panna = …" aria-label="Co znamená Panna">
+        <input class="txt" id="flip-lo" maxlength="40" placeholder="🦅 Orel = …" aria-label="Co znamená Orel">
+      </div>
+      <label class="lbl"><span class="step">3</span>Koho přizvat</label>
+      <div class="chips" id="flip-inv"></div>
+      <div id="flip-split"></div>
+      <button class="big green" id="flip-create">🪙 ZALOŽIT HOD</button>
+    </details>
+
+    <div class="panel">
+      <h2>📜 Historie hodů</h2>
+      <p class="sub" id="flip-stats"></p>
+      <div id="flip-hist"></div>
+    </div>
+
+    <div class="panel">
+      <h2>🙋 Kdo jsem</h2>
+      <p class="sub">Vyber se jednou – tenhle telefon si to zapamatuje. Přítomnost pak potvrzuješ za sebe a v historii je vidět, kdo hodil.</p>
+      <div class="chips" id="flip-me"></div>
+    </div>
+  </section>
+
   <!-- ===== HRÁČI ===== -->
   <section class="view" id="v-hraci">
     <div class="panel">
@@ -639,6 +724,7 @@ details[open] > .impsum::after{content:"▲"}
 <nav>
   <button class="on" data-v="den"><span class="i">🃏</span>Herní den</button>
   <button data-v="bilance"><span class="i">📒</span>Bilance</button>
+  <button data-v="mince"><span class="i">🪙</span>Mince</button>
   <button data-v="hraci"><span class="i">👥</span>Hráči</button>
   <button data-v="nastaveni"><span class="i">⚙️</span>Nastavení</button>
 </nav>
@@ -765,6 +851,16 @@ let ui = {participants:[], winner:null, loser:null, points:null, mult:null};
 
 function safeJSON(s){ try{return JSON.parse(s)}catch(e){return null} }
 function saveUI(){ ls.set(LS_UI, JSON.stringify({participants:ui.participants, sessionId:ui.sessionId})); }
+
+/* --- hod mincí: co si pamatuje jen tohle zařízení --- */
+const LS_ME = 'prsicko_ja';                  // „to jsem já“ – id hráče
+const LS_FKEYS = 'prsicko_mince_klice';      // kódy pozvánek {idHodu: kód}
+const LS_FSEEN = 'prsicko_mince_videno';     // hody, jejichž výsledek už tu byl vidět
+let me = ls.get(LS_ME) || null;
+let flipKeys = safeJSON(ls.get(LS_FKEYS)) || {};
+let flipSeen = safeJSON(ls.get(LS_FSEEN));   // null = první spuštění na tomhle zařízení
+let flipDraft = {invited:[], side:{}};       // rozepsaný nový hod
+let flipInvEdit = null, openFlipId = null, curView = 'den';
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const P = id => db.players.find(p=>p.id===id) || {name:'??', id};
@@ -788,9 +884,10 @@ const parseIso = s => { const [y,m,d]=s.split('-').map(Number); return new Date(
 /* =========================================================
    Data – server nebo offline
    ========================================================= */
-function emptyDb(){ return {players:[],sessions:[],games:[],settlements:[],settings:{pointValue:0.1,currency:'Kč',mults:DEFAULT_MULTS.map(x=>({...x}))},rev:0}; }
+function emptyDb(){ return {players:[],sessions:[],games:[],settlements:[],flips:[],settings:{pointValue:0.1,currency:'Kč',mults:DEFAULT_MULTS.map(x=>({...x}))},rev:0}; }
 function normalize(d){
   d = Object.assign(emptyDb(), d||{});
+  if(!Array.isArray(d.flips)) d.flips = [];
   d.settings = Object.assign(emptyDb().settings, d.settings||{});
   return d;
 }
@@ -877,10 +974,61 @@ function applyLocal(o){
     if(!o.newPassword || o.newPassword.length<4) return 'Heslo musí mít aspoň 4 znaky';
     db.localAuth = h(o.newPassword); db.rev=(db.rev||0)+1; return;
   }
-  if(!db.localAuth) return 'Nejdřív nastav heslo pro úpravy';
-  if(h(o.password)!==db.localAuth) return AUTH_ERR;
+  // hod mincí: potvrdit přítomnost a hodit smí i host s kódem z pozvánky
+  const pwOk = !!db.localAuth && h(o.password)===db.localAuth;
+  if(!pwOk && ['flip_confirm','flip_unconfirm','flip_toss'].includes(o.action)){
+    const f = db.flips.find(x=>x.id===o.id);
+    if(!f || !o.key || f.key!==o.key) return 'Pozvánka neplatí – otevři odkaz z pozvánky, nebo odemkni úpravy heslem';
+  }else{
+    if(!db.localAuth) return 'Nejdřív nastav heslo pro úpravy';
+    if(!pwOk) return AUTH_ERR;
+  }
   if(o.action==='check') return;
+  const clean = (s,n) => String(s||'').trim().replace(/\s+/g,' ').slice(0,n);
+  const ids = v => [...new Set((Array.isArray(v)?v:[]).map(String).filter(has))];
   switch(o.action){
+    case 'flip_create': {
+      const title = clean(o.title,60); if(!title) return 'Napiš, o co se hází';
+      if(db.flips.filter(f=>!f.result).length>=5) return 'Nejvýš 5 rozehraných hodů najednou – nejdřív některý dohoď nebo zruš';
+      const sp = ids(o.sidePanna), so = ids(o.sideOrel);
+      if(sp.some(x=>so.includes(x))) return 'Hráč nemůže být na obou stranách';
+      const inv = [...new Set([...ids(o.invited), ...sp, ...so])];
+      if(!inv.length) return 'Přizvi aspoň jednoho hráče';
+      const key = Array.from(crypto.getRandomValues(new Uint8Array(8)), b=>b.toString(16).padStart(2,'0')).join('');
+      db.flips.push({id:uid(), key, ts:now, title,
+        sides:{panna:{label:clean(o.labelPanna,40), players:sp}, orel:{label:clean(o.labelOrel,40), players:so}},
+        invited:inv, confirmed:[], result:null});
+      break;
+    }
+    case 'flip_invite': {
+      const f = db.flips.find(x=>x.id===o.id); if(!f) return 'Hod nenalezen';
+      if(f.result) return 'Už je hozeno';
+      if(!has(o.player)) return 'Neznámý hráč';
+      if(o.on){ if(!f.invited.includes(o.player)) f.invited.push(o.player); }
+      else{
+        if(f.invited.length===1 && f.invited[0]===o.player) return 'Aspoň jeden přizvaný musí zůstat';
+        const drop = l => (l||[]).filter(x=>x!==o.player);
+        f.invited = drop(f.invited); f.confirmed = drop(f.confirmed);
+        f.sides.panna.players = drop(f.sides.panna.players); f.sides.orel.players = drop(f.sides.orel.players);
+      }
+      break;
+    }
+    case 'flip_confirm': case 'flip_unconfirm': {
+      const f = db.flips.find(x=>x.id===o.id); if(!f) return 'Hod nenalezen';
+      if(f.result) return 'Už je hozeno';
+      if(!f.invited.includes(o.player)) return 'Tenhle hráč není přizvaný';
+      f.confirmed = (f.confirmed||[]).filter(x=>x!==o.player);
+      if(o.action==='flip_confirm') f.confirmed.push(o.player);
+      break;
+    }
+    case 'flip_toss': {
+      const f = db.flips.find(x=>x.id===o.id); if(!f) return 'Hod nenalezen';
+      if(f.result) return 'Už je hozeno – výsledek platí';
+      if(f.invited.some(id=>!(f.confirmed||[]).includes(id))) return 'Ještě nepotvrdili všichni přizvaní';
+      f.result = {side: crypto.getRandomValues(new Uint8Array(1))[0] & 1 ? 'panna' : 'orel', ts:now, by: has(o.by) ? o.by : null};
+      break;
+    }
+    case 'flip_delete': db.flips = db.flips.filter(f=>f.id!==o.id); break;
     case 'add_player': {
       const name = (o.name||'').trim().replace(/\s+/g,' ').slice(0,24);
       if(!name) return 'Hráč potřebuje jméno';
@@ -1171,7 +1319,147 @@ function gamesList(games){
 function render(){
   if(!db) return;
   applyLock();
-  renderDen(); renderBilance(); renderHraci(); renderNastaveni(); renderOpening();
+  renderDen(); renderBilance(); renderHraci(); renderNastaveni(); renderOpening(); renderMince();
+}
+
+/* =========================================================
+   Hod mincí – samostatná evidence (db.flips)
+   ========================================================= */
+const SIDE = {panna:{n:'Panna', e:'👑'}, orel:{n:'Orel', e:'🦅'}};
+const fmtDay = ts => new Date(ts*1000).toLocaleDateString('cs-CZ',{day:'numeric',month:'numeric'}) + ' ' + fmtTime(ts);
+const keyOf = f => (f && (f.key || flipKeys[f.id])) || '';
+const canFlip = f => canEdit() || !!keyOf(f);
+// kódy pozvánek, které server poslal (po ověření hesla), si zařízení zapamatuje
+function rememberKeys(){
+  const live = new Set(db.flips.map(f=>f.id)); let ch = false;
+  db.flips.forEach(f=>{ if(f.key && flipKeys[f.id]!==f.key){ flipKeys[f.id]=f.key; ch=true; } });
+  for(const id in flipKeys) if(!live.has(id)){ delete flipKeys[id]; ch=true; }
+  if(ch) ls.set(LS_FKEYS, JSON.stringify(flipKeys));
+}
+function flipSidesHtml(f){
+  const res = f.result && f.result.side;
+  const box = k => { const s = (f.sides||{})[k] || {};
+    return `<div class="fside${res ? (res===k?' win':' lost') : ''}"><b>${SIDE[k].e} ${SIDE[k].n}</b>
+      ${s.label?`<div class="fl">${esc(s.label)}</div>`:''}
+      ${(s.players||[]).length?`<div class="ft">${s.players.map(id=>tok(P(id),'s')).join('')}</div>`:''}</div>`; };
+  return `<div class="fsides">${box('panna')}<span class="fvs">vs</span>${box('orel')}</div>`;
+}
+function flipOpenHtml(f){
+  const conf = f.confirmed||[], n = f.invited.length, c = f.invited.filter(id=>conf.includes(id)).length, all = c===n;
+  const can = canFlip(f);
+  const seats = f.invited.map(id=>{ const on = conf.includes(id);
+    return `<button type="button" class="seat ${on?'on':'wait'}${id===me?' me':''}" data-fconf="${f.id}|${id}" data-badge="✅" title="${esc(P(id).name)}">${tok(P(id))}</button>`; }).join('');
+  const meWaits = me && f.invited.includes(me) && !conf.includes(me);
+  const cand = db.players.filter(p=>!p.hidden || f.invited.includes(p.id));
+  return `<div class="panel"><div class="tape"></div>
+    <h2>🪙 ${esc(f.title)}</h2>
+    <p class="sub">Založeno ${fmtDay(f.ts)} · losuje server, platí první hod.</p>
+    ${flipSidesHtml(f)}
+    <div class="fcount${all?' all':''}">${all?'✅ Všichni jsou tady':'🙋 Přítomnost potvrzena'} ${c}/${n}${can?' · ťuknutím na žeton potvrdíš':''}</div>
+    <div class="seats">${seats}</div>
+    ${can && meWaits ? `<button class="btn ok wide" data-fconf="${f.id}|${me}">✅ Jsem tady (${esc(P(me).name)})</button>` : ''}
+    ${!can ? `<div class="fnote">👀 Jen koukáš. Potvrdit a hodit jde z odkazu v pozvánce, nebo po odemčení úprav.</div>`
+      : (!canEdit() && !me ? `<div class="fnote">🙋 Nejdřív dole vyber, kdo jsi – pak potvrdíš přítomnost.</div>` : '')}
+    <button class="big" data-ftoss="${f.id}" ${all&&can?'':'disabled'}>${all?'🪙 HODIT MINCÍ':`⏳ ČEKÁ SE NA ${n-c}`}</button>
+    <div class="factions">
+      ${can?`<button class="btn small" data-fshare="${f.id}">📨 Sdílet pozvánku</button>`:''}
+      <button class="btn small edit-only" data-finv="${f.id}">👥 ${flipInvEdit===f.id?'Hotovo':'Upravit přizvané'}</button>
+      <button class="btn small danger edit-only" data-fdel="${f.id}">🗑️ Zrušit hod</button>
+    </div>
+    ${flipInvEdit===f.id ? `<div class="chips edit-only" style="margin-top:10px">${cand.map(p=>nameChip(p, f.invited.includes(p.id), `data-finvp="${f.id}|${p.id}"`)).join('')}</div>` : ''}
+  </div>`;
+}
+function flipDoneHtml(f){
+  const k = f.result.side, open = openFlipId===f.id;
+  const row = `<div class="grow${open?' open':''}" data-fopen="${f.id}">
+      <span class="frow-d">${fmtDay(f.result.ts)}</span>
+      <span class="frow-t">${esc(f.title)}</span>
+      <span class="fres ${k}">${SIDE[k].e} ${SIDE[k].n}</span>
+    </div>`;
+  if(!open) return row;
+  const s = (f.sides||{})[k] || {};
+  return row + `<div class="gdet" style="padding-left:12px">
+      <div style="font-size:15px;font-weight:900">${esc(f.title)}</div>
+      ${flipSidesHtml(f)}
+      ${s.label?`<div>Padlo: <b>${esc(s.label)}</b></div>`:''}
+      <div class="watchers"><span style="opacity:.6">U toho byli:</span> ${(f.confirmed||[]).map(id=>tok(P(id),'s')).join('')}</div>
+      <div>Hodil: <b>${f.result.by ? esc(P(f.result.by).name) : 'neuvedeno'}</b> · ${fmtDay(f.result.ts)}</div>
+      <div class="edit-only" style="display:flex;gap:6px;justify-content:flex-end;margin-top:6px">
+        <button class="btn small" data-fagain="${f.id}">🔁 Znovu se stejnými</button>
+        <button class="btn small danger" data-fdel="${f.id}">🗑️ Smazat</button>
+      </div>
+    </div>`;
+}
+function renderFlipForm(){
+  const vp = visiblePlayers();
+  flipDraft.invited = flipDraft.invited.filter(id=>vp.some(p=>p.id===id));
+  $('#flip-inv').innerHTML = !vp.length
+    ? `<div class="empty"><span class="em">🪑</span>Zatím žádní hráči. Přidej je v záložce <b>Hráči</b>.</div>`
+    : vp.map(p=>nameChip(p, flipDraft.invited.includes(p.id), `data-fnew="${p.id}"`)).join('')
+      + (flipDraft.invited.length<vp.length ? chip('plain', false, '✨ Všichni', 'data-fnewall="1"') : '');
+  const inv = vp.filter(p=>flipDraft.invited.includes(p.id));
+  $('#flip-split').innerHTML = inv.length<2 ? '' : `<label class="lbl"><span class="step">4</span>Kdo je na které straně (nepovinné)</label>` + inv.map(p=>{
+    const s = flipDraft.side[p.id];
+    return `<div class="fsplit">${tok(p,'s')}<span class="nm">${esc(p.name)}</span>
+      <button type="button" class="btn small${s==='panna'?' on':''}" data-fside="${p.id}|panna">👑 Panna</button>
+      <button type="button" class="btn small${s==='orel'?' on':''}" data-fside="${p.id}|orel">🦅 Orel</button></div>`; }).join('');
+}
+function renderMince(){
+  rememberKeys();
+  if(me && !db.players.some(p=>p.id===me)) me = null;
+  const open = db.flips.filter(f=>!f.result).sort((a,b)=>b.ts-a.ts);
+  const done = db.flips.filter(f=>f.result).sort((a,b)=>b.result.ts-a.result.ts);
+  $('#flip-open').innerHTML = open.map(flipOpenHtml).join('');
+  renderFlipForm();
+  const np = done.filter(f=>f.result.side==='panna').length;
+  $('#flip-stats').textContent = done.length ? `Hozeno ${done.length}× · 👑 Panna ${np}× · 🦅 Orel ${done.length-np}× · ťukni pro detail` : 'Výsledky všech hodů, nejnovější nahoře.';
+  $('#flip-hist').innerHTML = done.length ? `<div class="glist">${done.map(flipDoneHtml).join('')}</div>`
+    : `<div class="empty"><span class="em">🪙</span>Zatím nikdo neházel.${open.length?'':' Mince čeká v kapse.'}</div>`;
+  const vp = visiblePlayers();
+  $('#flip-me').innerHTML = vp.length ? vp.map(p=>nameChip(p, me===p.id, `data-fme="${p.id}"`)).join('')
+    : `<div class="empty" style="padding:6px">Zatím žádní hráči.</div>`;
+  checkFlipAnim(done);
+}
+// nový výsledek, který tohle zařízení ještě nevidělo → animace mince
+function checkFlipAnim(done){
+  const idsDone = done.map(f=>f.id);
+  if(!Array.isArray(flipSeen)){ flipSeen = idsDone; ls.set(LS_FSEEN, JSON.stringify(flipSeen)); return; }
+  const fresh = done.filter(f=>!flipSeen.includes(f.id));
+  if(!fresh.length) return;
+  flipSeen = idsDone; ls.set(LS_FSEEN, JSON.stringify(flipSeen));
+  if(Date.now()/1000 - fresh[0].result.ts < 3600) showCoin(fresh[0]);   // staré výsledky jen do historie
+}
+function showCoin(f){
+  document.querySelectorAll('.coinbox').forEach(x=>x.remove());
+  const k = f.result.side, s = (f.sides||{})[k] || {};
+  const box = document.createElement('div'); box.className = 'coinbox';
+  box.innerHTML = `<div class="coin ${k}"><div class="cf"><span>👑</span>PANNA</div><div class="cf back"><span>🦅</span>OREL</div></div>
+    <div class="coinres">${esc(f.title)}<b>${SIDE[k].e} ${SIDE[k].n.toUpperCase()}!</b>${s.label?esc(s.label):''}
+      ${(s.players||[]).length?`<div class="ft">${s.players.map(id=>tok(P(id))).join('')}</div>`:''}
+      <div style="font-size:12px;opacity:.6;margin-top:6px">ťukni pro zavření</div></div>`;
+  box.addEventListener('click', ()=>box.remove());
+  document.body.appendChild(box);
+  setTimeout(()=>{ if(box.isConnected) rain(30); }, 2400);
+}
+// zápis k hodu: přibalí kód pozvánky; když neprojde, načte čerstvý stav (někdo mohl být rychlejší)
+async function flipOp(payload){
+  const ok = await op(Object.assign({key: keyOf(db.flips.find(f=>f.id===payload.id))}, payload));
+  if(!ok && online) load();
+  return ok;
+}
+async function shareFlip(id){
+  let f = db.flips.find(x=>x.id===id); if(!f) return;
+  if(!keyOf(f) && canEdit()){ await op({action:'check'}); f = db.flips.find(x=>x.id===id) || f; }
+  const key = keyOf(f);
+  if(!key){ toast('🔑 Pozvánku může poslat ten, kdo má odemčené úpravy.'); return; }
+  const url = location.origin + location.pathname + '#mince=' + f.id + '.' + key;
+  const text = `🪙 Hod mincí: ${f.title}. Potvrď, že jsi u toho:`;
+  if(navigator.share){
+    try{ await navigator.share({title:'Prsíčko – hod mincí', text, url}); return; }
+    catch(e){ if(e && e.name==='AbortError') return; }
+  }
+  try{ await navigator.clipboard.writeText(text + ' ' + url); toast('📋 Odkaz na pozvánku je zkopírovaný.'); }
+  catch(e){ prompt('Zkopíruj odkaz na pozvánku:', url); }
 }
 const visiblePlayers = () => db.players.filter(p=>!p.hidden);
 // kdo sedí u stolu: vybraní v „Kdo dnes hraje“, a když není vybraný nikdo, tak všichni
@@ -1520,6 +1808,7 @@ function toast(msg){
 }
 function ticker(){ $('#ticker').textContent = '📡 ' + rnd(QUOTES); }
 function showView(v){
+  curView = v;
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   window.scrollTo({top:0,behavior:'smooth'});
@@ -1543,10 +1832,65 @@ document.addEventListener('click', async e=>{
     if(openDayId) setTimeout(()=>$('#daydetail').scrollIntoView({behavior:'smooth',block:'start'}), 50);
     return;
   }
+  const frow = e.target.closest('.grow[data-fopen]');
+  if(frow && !e.target.closest('button')){ openFlipId = openFlipId===frow.dataset.fopen ? null : frow.dataset.fopen; renderMince(); return; }
   const t = e.target.closest('button'); if(!t) return;
   const d = t.dataset;
 
   if(d.v){ showView(d.v); return; }
+
+  // --- hod mincí ---
+  if(d.fme){ me = me===d.fme ? null : d.fme; if(me) ls.set(LS_ME, me); else try{ localStorage.removeItem(LS_ME) }catch(e){} renderMince();
+    if(me) toast(`🙋 Tenhle telefon je teď ${P(me).name}.`); return; }
+  if(d.fnew){ flipDraft.invited = flipDraft.invited.includes(d.fnew) ? flipDraft.invited.filter(x=>x!==d.fnew) : [...flipDraft.invited, d.fnew];
+    if(!flipDraft.invited.includes(d.fnew)) delete flipDraft.side[d.fnew]; renderFlipForm(); return; }
+  if(d.fnewall){ flipDraft.invited = visiblePlayers().map(p=>p.id); renderFlipForm(); return; }
+  if(d.fside){ const [pid,k] = d.fside.split('|'); if(flipDraft.side[pid]===k) delete flipDraft.side[pid]; else flipDraft.side[pid] = k; renderFlipForm(); return; }
+  if(t.id==='flip-create'){
+    const title = $('#flip-title').value.trim();
+    if(!title){ toast('🤔 Napiš, o co se hází.'); $('#flip-title').focus(); return; }
+    if(!flipDraft.invited.length){ toast('🪑 Přizvi aspoň jednoho hráče.'); return; }
+    const on = k => flipDraft.invited.filter(id=>flipDraft.side[id]===k);
+    if(await op({action:'flip_create', title, labelPanna:$('#flip-lp').value, labelOrel:$('#flip-lo').value,
+                 invited:flipDraft.invited, sidePanna:on('panna'), sideOrel:on('orel')})){
+      flipDraft = {invited:[], side:{}}; $('#flip-title').value = $('#flip-lp').value = $('#flip-lo').value = '';
+      $('#flip-new').open = false; renderMince();
+      toast('🪙 Hod založen. Pošli pozvánku a ať všichni potvrdí, že jsou u toho.');
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+    return;
+  }
+  if(d.fconf){
+    const [id,pid] = d.fconf.split('|'); const f = db.flips.find(x=>x.id===id); if(!f) return;
+    if(!canFlip(f)){ toast('👀 Jen koukáš. Otevři odkaz z pozvánky, nebo odemkni úpravy.'); return; }
+    if(!canEdit()){   // host z pozvánky potvrzuje jen sám sebe
+      if(!me){ toast('🙋 Nejdřív dole vyber, kdo jsi.'); $('#flip-me').scrollIntoView({behavior:'smooth',block:'center'}); return; }
+      if(pid!==me){ toast('✋ Potvrdit můžeš jen sám sebe.'); return; }
+    }
+    const on = (f.confirmed||[]).includes(pid);
+    if(await flipOp({action: on?'flip_unconfirm':'flip_confirm', id, player:pid}) && !on) toast(`✅ ${P(pid).name} je u toho.`);
+    return;
+  }
+  if(d.ftoss){ await flipOp({action:'flip_toss', id:d.ftoss, by:me}); return; }
+  if(d.fshare){ shareFlip(d.fshare); return; }
+  if(d.finv){ flipInvEdit = flipInvEdit===d.finv ? null : d.finv; renderMince(); return; }
+  if(d.finvp){ const [id,pid] = d.finvp.split('|'); const f = db.flips.find(x=>x.id===id); if(!f) return;
+    await flipOp({action:'flip_invite', id, player:pid, on:!f.invited.includes(pid)}); return; }
+  if(d.fdel){
+    const f = db.flips.find(x=>x.id===d.fdel); if(!f) return;
+    if(!confirm(f.result ? 'Smazat tenhle hod z historie?' : 'Zrušit tenhle hod? Nikdo už nehodí.')) return;
+    if(await op({action:'flip_delete', id:d.fdel})) toast(f.result ? '🗑️ Hod smazán z historie.' : '🗑️ Hod zrušen.');
+    return;
+  }
+  if(d.fagain){
+    const f = db.flips.find(x=>x.id===d.fagain); if(!f) return;
+    const vis = visiblePlayers().map(p=>p.id), side = {};
+    ['panna','orel'].forEach(k=>((f.sides[k]||{}).players||[]).forEach(id=>side[id]=k));
+    flipDraft = {invited:f.invited.filter(id=>vis.includes(id)), side};
+    $('#flip-title').value = f.title; $('#flip-lp').value = f.sides.panna.label||''; $('#flip-lo').value = f.sides.orel.label||'';
+    $('#flip-new').open = true; renderFlipForm();
+    $('#flip-new').scrollIntoView({behavior:'smooth',block:'start'}); return;
+  }
   if(t.id==='open-save'){
     const {bal} = openSum(openDraft || openingBal());
     if(!confirm('Uložit počáteční stav? Započte se do celkového žebříčku.')) return;
@@ -1818,15 +2162,30 @@ $('#fan-r').innerHTML = card('srdce','Sv') + card('kule','K');
 /* --- start + pravidelné obnovování ze serveru --- */
 pass = ls.get(LS_PASS) || '';
 ticker(); setInterval(ticker, 9000);
-load();
+// odkaz z pozvánky k hodu mincí: #mince=<id>.<kód> → kód si zapamatovat a z adresy ho hned smazat
+let inviteId = null;
+{ const m = location.hash.match(/^#mince=([0-9a-f]+)\.([0-9a-f]+)$/i);
+  if(m){ inviteId = m[1]; flipKeys[m[1]] = m[2]; ls.set(LS_FKEYS, JSON.stringify(flipKeys));
+    try{ history.replaceState(null, '', location.pathname + location.search) }catch(e){} } }
+load().then(()=>{
+  if(!inviteId) return;
+  showView('mince');
+  const f = db.flips.find(x=>x.id===inviteId);
+  toast(!f ? '🌫️ Tenhle hod už neexistuje.' : f.result ? '🪙 Tady už je hozeno – výsledek je v historii.' : (me ? '🪙 Jsi přizván k hodu. Potvrď, že jsi u toho.' : '🪙 Jsi přizván k hodu. Dole vyber, kdo jsi.'));
+});
+// běžně se obnovuje po 15 s; na záložce Mince s rozehraným hodem po 2,5 s, ať všichni vidí hod hned
+let pollN = 0;
 setInterval(async ()=>{
+  pollN++;
+  const fast = curView==='mince' && db && db.flips.some(f=>!f.result);
+  if(!fast && pollN%6) return;
   if(!online || busy || document.hidden || edit || dateEditId) return;
   if(document.activeElement && ['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) return;
   try{
     const r=await fetch(API,{cache:'no-store'}); const j=await r.json();
     if(j && j.rev!==db.rev){ db=normalize(j); render(); }
   }catch(e){}
-}, 15000);
+}, 2500);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden && online) load(); });
 </script>
 </body>

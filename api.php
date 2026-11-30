@@ -1,6 +1,6 @@
 <?php
 // Prsíčko – miniaturní API nad JSON souborem.
-// GET  api.php            -> vrátí celou databázi
+// GET  api.php            -> vrátí celou databázi (bez kódů pozvánek k hodům mincí)
 // POST api.php {action..} -> provede operaci a vrátí novou databázi
 // Zápis je chráněný zámkem (flock), takže dva telefony najednou nic nerozbijí.
 
@@ -32,6 +32,11 @@ function empty_db() {
         // pointValue = koeficient platby; platba = round(body × koeficient) × násobek, vždy celé koruny
         // mults = násobky zavření, upravitelné v Nastavení
         'settings'    => ['pointValue' => 0.1, 'currency' => 'Kč', 'mults' => default_mults()],
+        // hody mincí – samostatná evidence, na žebříček ani dluhy nesahá:
+        // {id, key, ts, title, sides:{panna:{label,players[]}, orel:{label,players[]}},
+        //  invited[], confirmed[], result:{side,ts,by}|null}
+        // key = tajný kód pozvánky; ven se posílá jen tomu, kdo zná heslo
+        'flips'       => [],
         'rev'         => 0,
     ];
 }
@@ -94,6 +99,7 @@ $db  = $raw ? json_decode($raw, true) : null;
 if (!is_array($db)) $db = empty_db();
 $db = array_merge(empty_db(), $db);
 $db['settings'] = array_merge(empty_db()['settings'], (array)$db['settings']);
+if (!is_array($db['flips'])) $db['flips'] = [];
 
 // --- heslo pro úpravy ---
 $hash = null;
@@ -101,9 +107,16 @@ if (is_file($authFile)) {
     $a = json_decode((string)@file_get_contents($authFile), true);
     $hash = $a['hash'] ?? null;
 }
-function out($db, $hasPw) {
+// $withKeys = poslat i kódy pozvánek k hodům mincí (jen po ověření hesla)
+function out($db, $hasPw, $withKeys = false) {
     $db['auth'] = ['hasPassword' => (bool)$hasPw];
+    if (!$withKeys) foreach ($db['flips'] as &$f) unset($f['key']);
+    unset($f);
     echo json_encode($db, JSON_UNESCAPED_UNICODE);
+}
+function flip_idx($db, $id) {
+    foreach ($db['flips'] as $i => $f) if ($f['id'] === $id) return $i;
+    return null;
 }
 function deny() {
     sleep(1);   // zpomalení hádání hesla
@@ -133,15 +146,31 @@ if ($in['action'] === 'set_password') {
         fail(500, 'Nelze uložit heslo (práva k zápisu do data/?)');
     }
     @chmod($authFile, 0600);
-    out($db, true);
+    out($db, true, true);
     exit;
 }
-if (!$hash) fail(403, 'Nejdřív nastav heslo pro úpravy');
-if (!password_verify($pw, $hash)) deny();
-if ($in['action'] === 'check') { out($db, true); exit; }   // jen ověření hesla
+$pwOk = $hash && password_verify($pw, $hash);
+// Hod mincí: potvrdit přítomnost a hodit smí i host bez hesla, když má kód z pozvánky.
+$flipGuest = false;
+if (!$pwOk && in_array($in['action'], ['flip_confirm', 'flip_unconfirm', 'flip_toss'], true)) {
+    $fi = flip_idx($db, (string)($in['id'] ?? ''));
+    $key = (string)($in['key'] ?? '');
+    if ($fi === null || $key === '' || !hash_equals((string)($db['flips'][$fi]['key'] ?? ''), $key)) {
+        sleep(1);   // zpomalení hádání kódu
+        fail(403, 'Pozvánka neplatí – otevři odkaz z pozvánky, nebo odemkni úpravy heslem');
+    }
+    $flipGuest = true;
+}
+if (!$flipGuest) {
+    if (!$hash) fail(403, 'Nejdřív nastav heslo pro úpravy');
+    if (!$pwOk) deny();
+}
+if ($in['action'] === 'check') { out($db, true, true); exit; }   // jen ověření hesla
 
 $playerIds = array_column($db['players'], 'id');
 $hasPlayer = function ($id) use ($playerIds) { return in_array($id, $playerIds, true); };
+// seznam ID od klienta → jen existující hráči, bez opakování
+$ids = function ($v) use ($hasPlayer) { return array_values(array_unique(array_filter(array_map('strval', (array)$v), $hasPlayer))); };
 
 // index otevřeného herního dne (nebo null)
 function open_session_idx($db) {
@@ -385,6 +414,83 @@ switch ($in['action']) {
         }
         break;
 
+    // --- hod mincí (samostatná evidence) ---
+    case 'flip_create':
+        $title = clean_str($in['title'] ?? '', 60);
+        if ($title === '') fail(400, 'Napiš, o co se hází');
+        $open = 0;
+        foreach ($db['flips'] as $f) if (empty($f['result'])) $open++;
+        if ($open >= 5) fail(400, 'Nejvýš 5 rozehraných hodů najednou – nejdřív některý dohoď nebo zruš');
+        $sp = $ids($in['sidePanna'] ?? []);
+        $so = $ids($in['sideOrel'] ?? []);
+        if (array_intersect($sp, $so)) fail(400, 'Hráč nemůže být na obou stranách');
+        $inv = array_values(array_unique(array_merge($ids($in['invited'] ?? []), $sp, $so)));
+        if (!$inv) fail(400, 'Přizvi aspoň jednoho hráče');
+        $db['flips'][] = [
+            'id'        => uid(),
+            'key'       => bin2hex(random_bytes(8)),
+            'ts'        => time(),
+            'title'     => $title,
+            'sides'     => [
+                'panna' => ['label' => clean_str($in['labelPanna'] ?? '', 40), 'players' => $sp],
+                'orel'  => ['label' => clean_str($in['labelOrel'] ?? '', 40), 'players' => $so],
+            ],
+            'invited'   => $inv,
+            'confirmed' => [],
+            'result'    => null,
+        ];
+        break;
+
+    case 'flip_invite':   // přizvat / odebrat hráče, dokud se nehodilo
+        $fi = flip_idx($db, (string)($in['id'] ?? ''));
+        if ($fi === null) fail(400, 'Hod nenalezen');
+        if (!empty($db['flips'][$fi]['result'])) fail(400, 'Už je hozeno');
+        $p = (string)($in['player'] ?? '');
+        if (!$hasPlayer($p)) fail(400, 'Neznámý hráč');
+        $f = $db['flips'][$fi];
+        if (!empty($in['on'])) {
+            if (!in_array($p, $f['invited'], true)) $f['invited'][] = $p;
+        } else {
+            $drop = function ($list) use ($p) { return array_values(array_filter((array)$list, function ($x) use ($p) { return $x !== $p; })); };
+            $f['invited'] = $drop($f['invited']);
+            $f['confirmed'] = $drop($f['confirmed']);
+            $f['sides']['panna']['players'] = $drop($f['sides']['panna']['players']);
+            $f['sides']['orel']['players'] = $drop($f['sides']['orel']['players']);
+            if (!$f['invited']) fail(400, 'Aspoň jeden přizvaný musí zůstat');
+        }
+        $db['flips'][$fi] = $f;
+        break;
+
+    case 'flip_confirm':
+    case 'flip_unconfirm':
+        $fi = flip_idx($db, (string)($in['id'] ?? ''));
+        if ($fi === null) fail(400, 'Hod nenalezen');
+        if (!empty($db['flips'][$fi]['result'])) fail(400, 'Už je hozeno');
+        $p = (string)($in['player'] ?? '');
+        if (!in_array($p, $db['flips'][$fi]['invited'], true)) fail(400, 'Tenhle hráč není přizvaný');
+        $conf = array_values(array_filter((array)$db['flips'][$fi]['confirmed'], function ($x) use ($p) { return $x !== $p; }));
+        if ($in['action'] === 'flip_confirm') $conf[] = $p;
+        $db['flips'][$fi]['confirmed'] = $conf;
+        break;
+
+    case 'flip_toss':
+        // Losuje server. Zámek souboru zaručí, že platí jen první hod.
+        $fi = flip_idx($db, (string)($in['id'] ?? ''));
+        if ($fi === null) fail(400, 'Hod nenalezen');
+        if (!empty($db['flips'][$fi]['result'])) fail(400, 'Už je hozeno – výsledek platí');
+        if (array_diff($db['flips'][$fi]['invited'], (array)$db['flips'][$fi]['confirmed'])) fail(400, 'Ještě nepotvrdili všichni přizvaní');
+        $by = (string)($in['by'] ?? '');
+        $db['flips'][$fi]['result'] = [
+            'side' => random_int(0, 1) ? 'panna' : 'orel',
+            'ts'   => time(),
+            'by'   => $hasPlayer($by) ? $by : null,
+        ];
+        break;
+
+    case 'flip_delete':
+        $db['flips'] = array_values(array_filter($db['flips'], function ($f) use ($in) { return $f['id'] !== ($in['id'] ?? ''); }));
+        break;
+
     default:
         fail(400, 'Neznámá akce');
 }
@@ -402,4 +508,4 @@ fflush($fh);
 flock($fh, LOCK_UN);
 fclose($fh);
 
-out($db, true);
+out($db, true, !$flipGuest);

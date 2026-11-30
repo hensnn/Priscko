@@ -14,6 +14,7 @@ Počítadlo karetní hry **prší** pro partu u stolu. Mobilní webová aplikace
 - 🤝 **Vyrovnání** – dluhy mezi dvojicí se vzájemně odečtou, zaplacené se odškrtnou.
 - 🎯 **Zkratky hráčů** – u stolu se hráč ukazuje jedinečnou zkratkou.
 - 📜 **Počáteční stav** – zůstatky z doby před Prsíčkem se jednorázově zadají a přičtou do žebříčku.
+- 🪙 **Hod mincí** – samostatná záložka: založí se hod (o co jde, co znamená Panna a Orel), přizvou se hráči, každý potvrdí, že je u toho, a pak může kdokoliv hodit. Losuje server, platí první hod, výsledky zůstávají v historii. Na žebříček ani dluhy nesahá. Přizvaní potvrzují a házejí přes odkaz z pozvánky i bez hesla.
 - ✏️ **Opravy** – upravit jde vše zapsané: hry, data dnů, hráče, vyrovnání.
 - 🔒 **Heslo** – číst může každý, zapisovat jen se znalostí hesla.
 - 👥 **Sdílené** – data leží na serveru, všechna zařízení vidí totéž.
