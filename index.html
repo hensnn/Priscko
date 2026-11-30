@@ -1033,7 +1033,8 @@ function applyLocal(o){
       const f = db.flips.find(x=>x.id===o.id); if(!f) return 'Hod nenalezen';
       if(f.result) return 'Už je hozeno – výsledek platí';
       if(!allHere(f)) return 'Ještě nepotvrdili všichni přizvaní';
-      f.result = flipResult(has(o.by) ? o.by : null);
+      if(!has(o.by)) return 'Nejdřív vyber, kdo jsi – ať je v historii, kdo hodil';
+      f.result = flipResult(o.by);
       break;
     }
     case 'flip_delete': db.flips = db.flips.filter(f=>f.id!==o.id); break;
@@ -1887,7 +1888,11 @@ document.addEventListener('click', async e=>{
     if(await flipOp({action: on?'flip_unconfirm':'flip_confirm', id, player:pid}) && !on && !last) toast(`✅ ${P(pid).name} je u toho.`);
     return;
   }
-  if(d.ftoss){ await flipOp({action:'flip_toss', id:d.ftoss, by:me}); return; }
+  if(d.ftoss){
+    // bez „Kdo jsem“ by v historii chybělo, kdo hodil
+    if(!me){ toast('🙋 Nejdřív dole vyber, kdo jsi – ať je v historii, kdo hodil.'); $('#flip-me').scrollIntoView({behavior:'smooth',block:'center'}); return; }
+    await flipOp({action:'flip_toss', id:d.ftoss, by:me}); return;
+  }
   if(d.fauto){ flipDraft.auto = d.fauto==='1'; renderFlipForm(); return; }
   if(d.fshare){ shareFlip(d.fshare); return; }
   if(d.finv){ flipInvEdit = flipInvEdit===d.finv ? null : d.finv; renderMince(); return; }

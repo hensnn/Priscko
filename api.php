@@ -492,7 +492,8 @@ switch ($in['action']) {
         if (!empty($db['flips'][$fi]['result'])) fail(400, 'Už je hozeno – výsledek platí');
         if (!flip_all_here($db['flips'][$fi])) fail(400, 'Ještě nepotvrdili všichni přizvaní');
         $by = (string)($in['by'] ?? '');
-        $db['flips'][$fi]['result'] = flip_result($hasPlayer($by) ? $by : null);
+        if (!$hasPlayer($by)) fail(400, 'Nejdřív vyber, kdo jsi – ať je v historii, kdo hodil');
+        $db['flips'][$fi]['result'] = flip_result($by);
         break;
 
     case 'flip_delete':
