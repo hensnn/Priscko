@@ -79,8 +79,10 @@ $MARK
         # Databáze a heslo nikdo nestáhne napřímo, jen přes api.php
         respond /data/* 403
 
-        # PHP pro api.php
-        php_fastcgi unix/$SOCK
+        # PHP jen pro *.php, zbytek jsou statické soubory
+        # (bez omezení posílá novější Caddy i "/" do PHP a úvodní stránka vrací 404)
+        @php path *.php
+        php_fastcgi @php unix/$SOCK
 
         file_server
 }
@@ -112,6 +114,18 @@ if curl -fsS "http://127.0.0.1:$PORT/api.php" | grep -q '"players"'; then
   echo "   api.php odpovídá."
 else
   echo "❌ api.php neodpovídá. Pošli výpis: journalctl -u caddy -n 30 --no-pager"
+  exit 1
+fi
+if curl -fsS -o /dev/null "http://127.0.0.1:$PORT/"; then
+  echo "   Úvodní stránka odpovídá."
+else
+  echo "❌ Úvodní stránka neodpovídá (api.php ano)."
+  echo "   Nejspíš jde v Caddyfile do PHP i adresa „/“. V bloku :$PORT nahraď řádek"
+  echo "     php_fastcgi unix/$SOCK"
+  echo "   dvěma řádky"
+  echo "     @php path *.php"
+  echo "     php_fastcgi @php unix/$SOCK"
+  echo "   a spusť: systemctl reload caddy"
   exit 1
 fi
 
