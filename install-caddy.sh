@@ -33,6 +33,11 @@ fi
 echo "   PHP běží na $SOCK"
 
 echo "☔ 2/6 Stahuji Prsíčko do $WEB…"
+# Při aktualizaci zůstane vlastníkem dat ten, komu už patří: na serveru může Prsíčko běžet
+# pod vlastním uživatelem (vlastní PHP pool) a přepsání na www-data by mu vzalo zápis.
+OWNER=""
+[ -d "$WEB/data" ] && OWNER=$(stat -c %U:%G "$WEB/data")
+case "$OWNER" in ""|root:*|UNKNOWN:*|*:UNKNOWN) OWNER=www-data:www-data ;; esac
 mkdir -p "$WEB/data"
 curl -fsSL "$REPO/index.html" -o "$WEB/index.html"
 curl -fsSL "$REPO/api.php"    -o "$WEB/api.php"
@@ -45,8 +50,9 @@ if [ -s "$WEB/data/prsicko.json" ]; then
 else
   echo "   Databáze se založí sama při prvním zápisu."
 fi
-chown -R www-data:www-data "$WEB/data"
+chown -R "$OWNER" "$WEB/data"
 chmod 750 "$WEB/data"
+echo "   Data patří uživateli $OWNER."
 
 CF=/etc/caddy/Caddyfile
 touch "$CF"
